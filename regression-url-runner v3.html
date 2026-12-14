@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Regression Run</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#E9EEEC;
+    --bg-line: rgba(27,36,48,0.06);
+    --panel:#FFFFFF;
+    --panel-2:#F4F7F5;
+    --ink:#1B2430;
+    --ink-muted:#657079;
+    --line:#CBD5D0;
+    --accent:#1F5C5A;
+    --accent-hover:#164543;
+    --accent-soft:#DCEAE8;
+    --pass:#2F6F4E;
+    --pass-bg:#E3F0E8;
+    --fail:#B23A2E;
+    --fail-bg:#F6E4E1;
+    --skip:#B4832A;
+    --skip-bg:#F6EDDA;
+    --mono:'JetBrains Mono', ui-monospace, monospace;
+    --sans:'Inter', -apple-system, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      linear-gradient(var(--bg-line) 1px, transparent 1px) 0 0/100% 28px,
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    padding:28px 16px 60px;
+    min-height:100vh;
+  }
+  .wrap{ max-width:720px; margin:0 auto; }
+
+  /* ---------- header ---------- */
+  .masthead{
+    display:flex; align-items:baseline; justify-content:space-between;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:10px; margin-bottom:18px;
+  }
+  .masthead h1{
+    font-size:15px; letter-spacing:.14em; text-transform:uppercase;
+    margin:0; font-weight:700;
+  }
+  .masthead .sub{ font-family:var(--mono); font-size:12px; color:var(--ink-muted); }
+
+  /* ---------- setup screen ---------- */
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    padding:20px; margin-bottom:16px;
+  }
+  label{ display:block; font-size:12px; font-weight:600; letter-spacing:.04em;
+    text-transform:uppercase; color:var(--ink-muted); margin-bottom:6px; }
+  textarea, input[type=text]{
+    width:100%; font-family:var(--mono); font-size:13px; color:var(--ink);
+    background:var(--panel-2); border:1px solid var(--line); border-radius:6px;
+    padding:10px 12px; resize:vertical;
+  }
+  textarea:focus, input[type=text]:focus{ outline:2px solid var(--accent); outline-offset:1px; }
+  textarea{ min-height:180px; line-height:1.5; }
+  .field{ margin-bottom:14px; }
+  .hint{ font-size:12px; color:var(--ink-muted); margin-top:5px; }
+
+  button{
+    font-family:var(--sans); font-weight:600; font-size:13px;
+    border-radius:7px; border:1px solid transparent; cursor:pointer;
+    padding:9px 16px; transition:transform .05s ease;
+  }
+  button:active{ transform:translateY(1px); }
+  .btn-primary{ background:var(--accent); color:#fff; }
+  .btn-primary:hover{ background:var(--accent-hover); }
+  .btn-ghost{ background:transparent; color:var(--ink); border-color:var(--line); }
+  .btn-ghost:hover{ background:var(--panel-2); }
+  .btn-row{ display:flex; gap:10px; flex-wrap:wrap; }
+
+  .resume-banner{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:var(--accent-soft); border:1px solid var(--accent);
+    border-radius:8px; padding:12px 14px; margin-bottom:16px; font-size:13px;
+  }
+
+  .howto{
+    display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px;
+    font-family:var(--mono); font-size:12px; color:var(--ink-muted);
+    background:var(--panel-2); border:1px solid var(--line); border-radius:8px;
+    padding:12px 14px; margin-bottom:16px;
+  }
+  .howto .step{ display:flex; align-items:center; gap:7px; white-space:nowrap; }
+  .howto .num{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:17px; height:17px; border-radius:50%; border:1.5px solid var(--ink-muted);
+    font-size:10px; color:var(--ink); flex:none;
+  }
+  .howto .arrow{ color:var(--line); }
+  .howto kbd{
+    font-family:var(--mono); font-size:11px; font-weight:700; border:1.5px solid var(--line);
+    border-radius:4px; padding:1px 6px; background:var(--panel); color:var(--ink);
+  }
+
+  /* ---------- run screen ---------- */
+  .stats{ display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .chip{
+    font-family:var(--mono); font-size:12px; padding:5px 10px; border-radius:20px;
+    border:1px solid var(--line); background:var(--panel);
+  }
+  .chip b{ font-weight:700; }
+  .chip.pass{ color:var(--pass); border-color:var(--pass); background:var(--pass-bg); }
+  .chip.fail{ color:var(--fail); border-color:var(--fail); background:var(--fail-bg); }
+  .chip.skip{ color:var(--skip); border-color:var(--skip); background:var(--skip-bg); }
+
+  .grid{
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(26px,1fr)); gap:5px;
+    margin-bottom:10px; max-height:230px; overflow-y:auto; padding:2px 4px 2px 2px;
+    border:1px solid var(--line); border-radius:8px; background:var(--panel-2);
+  }
+  .grid-note{ font-family:var(--mono); font-size:11px; color:var(--ink-muted); margin:0 0 18px; }
+  .sq{
+    aspect-ratio:1; border-radius:4px; border:1px solid var(--line);
+    background:var(--panel); font-family:var(--mono); font-size:10px;
+    display:flex; align-items:center; justify-content:center; color:var(--ink-muted);
+    cursor:pointer; user-select:none;
+  }
+  .sq:hover{ border-color:var(--accent); }
+  .sq.pass{ background:var(--pass); border-color:var(--pass); color:#fff; }
+  .sq.fail{ background:var(--fail); border-color:var(--fail); color:#fff; }
+  .sq.skip{ background:var(--skip); border-color:var(--skip); color:#fff; }
+  .sq.current{ outline:2px solid var(--ink); outline-offset:2px; }
+
+  .working{
+    background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    padding:20px; position:relative; overflow:hidden;
+  }
+  .idx-label{ font-family:var(--mono); font-size:12px; color:var(--ink-muted); margin-bottom:6px; }
+  .url-line{
+    font-family:var(--mono); font-size:16px; font-weight:500; word-break:break-all;
+    padding:12px 14px; background:var(--panel-2); border:1px solid var(--line);
+    border-radius:7px; margin-bottom:14px;
+  }
+  .open-btn{ width:100%; padding:13px; font-size:14px; margin-bottom:14px; display:flex; align-items:center; justify-content:center; gap:8px; }
+
+  .verdicts{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:14px; }
+  .verdicts button{ padding:11px 8px; display:flex; align-items:center; justify-content:center; gap:7px; }
+  .verdicts kbd, .open-btn kbd{
+    font-family:var(--mono); font-size:12px; font-weight:700;
+    border:1.5px solid currentColor; border-radius:4px; padding:1px 6px;
+    line-height:1.4; background:rgba(0,0,0,.08);
+  }
+  .v-pass{ background:var(--pass-bg); color:var(--pass); border-color:var(--pass); }
+  .v-pass:hover{ background:var(--pass); color:#fff; }
+  .v-fail{ background:var(--fail-bg); color:var(--fail); border-color:var(--fail); }
+  .v-fail:hover{ background:var(--fail); color:#fff; }
+  .v-skip{ background:var(--skip-bg); color:var(--skip); border-color:var(--skip); }
+  .v-skip:hover{ background:var(--skip); color:#fff; }
+
+  .note-field{ margin-bottom:12px; }
+  .nav-row{ display:flex; justify-content:space-between; align-items:center; }
+
+  .stamp{
+    position:absolute; top:14px; right:16px;
+    font-family:var(--mono); font-weight:700; font-size:12px; letter-spacing:.12em;
+    padding:6px 12px; border:3px double; border-radius:4px; text-transform:uppercase;
+    transform:rotate(-7deg); pointer-events:none;
+    animation:stampIn .22s ease-out;
+  }
+  .stamp.pass{ color:var(--pass); border-color:var(--pass); }
+  .stamp.fail{ color:var(--fail); border-color:var(--fail); }
+  .stamp.skip{ color:var(--skip); border-color:var(--skip); }
+  @keyframes stampIn{
+    0%{ transform:scale(1.8) rotate(-7deg); opacity:0; }
+    60%{ transform:scale(0.92) rotate(-7deg); opacity:1; }
+    100%{ transform:scale(1) rotate(-7deg); opacity:1; }
+  }
+
+  .keys{
+    font-family:var(--mono); font-size:11px; color:var(--ink-muted);
+    text-align:center; margin-top:16px; letter-spacing:.02em;
+  }
+  kbd{
+    font-family:var(--mono); background:var(--panel-2); border:1px solid var(--line);
+    border-radius:3px; padding:1px 5px; color:var(--ink);
+  }
+  .footer-row{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .save-note{ font-family:var(--mono); font-size:11px; color:var(--ink-muted); }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="masthead">
+    <h1>Regression Run</h1>
+    <div class="sub" id="dateLabel"></div>
+  </div>
+
+  <!-- ===== SETUP SCREEN ===== -->
+  <div id="setupScreen">
+    <div id="resumeBanner" class="resume-banner hidden">
+      <span id="resumeText"></span>
+      <div class="btn-row">
+        <button class="btn-primary" id="resumeBtn">Resume</button>
+        <button class="btn-ghost" id="discardBtn">Discard</button>
+      </div>
+    </div>
+    <div class="howto">
+      <span class="step"><span class="num">1</span>Paste your pages below</span>
+      <span class="arrow">→</span>
+      <span class="step"><span class="num">2</span>Start run</span>
+      <span class="arrow">→</span>
+      <span class="step"><span class="num">3</span>Step through: <kbd>Enter</kbd> open · <kbd>P</kbd> pass · <kbd>F</kbd> fail · <kbd>S</kbd> skip</span>
+    </div>
+    <div class="card">
+      <div class="field">
+        <label for="baseUrl">Base URL (optional)</label>
+        <input type="text" id="baseUrl" placeholder="https://staging.example.com">
+        <div class="hint">If your list is paths like /checkout or /product/12, set a base and they'll be combined automatically.</div>
+      </div>
+      <div class="field">
+        <label for="urlList">Pages to check (one per line)</label>
+        <textarea id="urlList" placeholder="/home&#10;/login&#10;/cart&#10;https://example.com/full-url-also-works"></textarea>
+        <div class="hint">Works for any batch size — 10 pages or 1000.</div>
+        <div class="hint" id="countHint">0 pages</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" id="startBtn">Start run</button>
+        <button class="btn-ghost" id="importJsonBtn">Import progress (.json)</button>
+        <button class="btn-ghost" id="importCsvBtn">Import CSV</button>
+        <input type="file" id="importFileJson" accept=".json,application/json" class="hidden">
+        <input type="file" id="importFileCsv" accept=".csv,text/csv" class="hidden">
+      </div>
+      <div class="hint">CSV can be this tool's own export, or any file with a url/status/note column — or just one URL per line.</div>
+    </div>
+  </div>
+
+  <!-- ===== RUN SCREEN ===== -->
+  <div id="runScreen" class="hidden">
+    <div class="stats">
+      <span class="chip">TOTAL <b id="statTotal">0</b></span>
+      <span class="chip pass">PASS <b id="statPass">0</b></span>
+      <span class="chip fail">FAIL <b id="statFail">0</b></span>
+      <span class="chip skip">SKIP <b id="statSkip">0</b></span>
+      <span class="chip">LEFT <b id="statLeft">0</b></span>
+    </div>
+
+    <div class="grid" id="tickGrid"></div>
+    <p class="grid-note" id="gridNote"></p>
+
+    <div class="working" id="workingPanel">
+      <div class="idx-label" id="idxLabel">PAGE — / —</div>
+      <div class="url-line" id="urlLine">—</div>
+      <button class="btn-primary open-btn" id="openBtn">Open in new tab ↗ <kbd>Enter</kbd></button>
+      <div class="verdicts">
+        <button class="v-pass" id="passBtn">✓ Pass <kbd>P</kbd></button>
+        <button class="v-fail" id="failBtn">✕ Fail <kbd>F</kbd></button>
+        <button class="v-skip" id="skipBtn">↷ Skip <kbd>S</kbd></button>
+      </div>
+      <div class="note-field">
+        <label for="noteInput">Note (optional)</label>
+        <input type="text" id="noteInput" placeholder="e.g. footer link 404s on mobile">
+      </div>
+      <div class="nav-row">
+        <button class="btn-ghost" id="backBtn">← Back</button>
+        <button class="btn-ghost" id="nextBtn">Skip ahead →</button>
+      </div>
+    </div>
+
+    <div class="keys">
+      <kbd>Enter</kbd> open &nbsp; <kbd>P</kbd> pass &nbsp; <kbd>F</kbd> fail &nbsp; <kbd>S</kbd> skip &nbsp; <kbd>←</kbd> back
+    </div>
+
+    <div class="footer-row">
+      <div class="btn-row">
+        <button class="btn-ghost" id="exportBtn">Export CSV</button>
+        <button class="btn-ghost" id="exportJsonBtn">Export progress (.json)</button>
+      </div>
+      <button class="btn-ghost" id="resetBtn">New run</button>
+    </div>
+    <div class="save-note" id="saveNote" style="text-align:center;margin-top:8px;"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'regression-run';
+  let state = null;
+
+  const $ = id => document.getElementById(id);
+  const setupScreen = $('setupScreen');
+  const runScreen = $('runScreen');
+
+  $('dateLabel').textContent = new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+
+  // ---------- persistence ----------
+  async function saveState(){
+    try{
+      await window.storage.set(STORAGE_KEY, JSON.stringify(state), false);
+      $('saveNote').textContent = 'saved · ' + new Date().toLocaleTimeString();
+    }catch(e){
+      $('saveNote').textContent = 'could not save progress (' + e + ')';
+    }
+  }
+
+  async function loadSavedState(){
+    try{
+      const res = await window.storage.get(STORAGE_KEY, false);
+      if(res && res.value){ return JSON.parse(res.value); }
+    }catch(e){ /* nothing saved yet */ }
+    return null;
+  }
+
+  async function clearSavedState(){
+    try{ await window.storage.delete(STORAGE_KEY, false); }catch(e){}
+  }
+
+  // ---------- setup ----------
+  $('urlList').addEventListener('input', ()=>{
+    const n = $('urlList').value.split('\n').map(s=>s.trim()).filter(Boolean).length;
+    $('countHint').textContent = n + ' page' + (n===1?'':'s');
+  });
+
+  function buildUrl(raw, base){
+    raw = raw.trim();
+    if(!raw) return null;
+    if(/^https?:\/\//i.test(raw)) return raw;
+    if(base){
+      const b = base.trim().replace(/\/+$/,'');
+      const p = raw.replace(/^\/+/,'');
+      return b + '/' + p;
+    }
+    return raw; // leave as-is; user can still open/copy it
+  }
+
+  $('startBtn').addEventListener('click', async ()=>{
+    const base = $('baseUrl').value.trim();
+    const lines = $('urlList').value.split('\n').map(s=>s.trim()).filter(Boolean);
+    if(lines.length === 0){ $('urlList').focus(); return; }
+    const urls = lines.map(l => ({
+      raw: l,
+      url: buildUrl(l, base),
+      status: 'pending',
+      note: ''
+    }));
+    state = { urls, currentIndex: 0, startedAt: Date.now() };
+    await saveState();
+    renderRun();
+  });
+
+  // ---------- run screen rendering ----------
+  function renderRun(){
+    setupScreen.classList.add('hidden');
+    runScreen.classList.remove('hidden');
+    const items = state.urls;
+    const cur = items[state.currentIndex];
+
+    $('statTotal').textContent = items.length;
+    $('statPass').textContent = items.filter(i=>i.status==='pass').length;
+    $('statFail').textContent = items.filter(i=>i.status==='fail').length;
+    $('statSkip').textContent = items.filter(i=>i.status==='skip').length;
+    $('statLeft').textContent = items.filter(i=>i.status==='pending').length;
+
+    // tick grid
+    const grid = $('tickGrid');
+    grid.innerHTML = '';
+    items.forEach((item, i)=>{
+      const sq = document.createElement('div');
+      sq.className = 'sq ' + item.status + (i===state.currentIndex ? ' current':'');
+      sq.textContent = i+1;
+      sq.title = item.url + (item.note ? ' — note: ' + item.note : '');
+      sq.addEventListener('click', ()=>{ state.currentIndex = i; saveState(); renderRun(); });
+      grid.appendChild(sq);
+    });
+    $('gridNote').textContent = items.length + ' page' + (items.length===1?'':'s') + ' in this batch' + (items.length > 60 ? ' — scroll the grid above to see them all' : '');
+
+    $('idxLabel').textContent = 'PAGE ' + (state.currentIndex+1) + ' / ' + items.length;
+    $('urlLine').textContent = cur.url;
+    $('noteInput').value = cur.note || '';
+    $('backBtn').disabled = state.currentIndex === 0;
+    $('nextBtn').disabled = state.currentIndex >= items.length - 1;
+
+    // remove any previous stamp
+    const oldStamp = document.querySelector('.stamp');
+    if(oldStamp) oldStamp.remove();
+    if(cur.status !== 'pending'){
+      const stamp = document.createElement('div');
+      stamp.className = 'stamp ' + cur.status;
+      stamp.textContent = cur.status;
+      $('workingPanel').appendChild(stamp);
+    }
+  }
+
+  function goTo(i){
+    if(i < 0 || i >= state.urls.length) return;
+    state.currentIndex = i;
+    saveState();
+    renderRun();
+  }
+
+  function mark(status){
+    const cur = state.urls[state.currentIndex];
+    cur.status = status;
+    cur.note = $('noteInput').value.trim();
+    if(state.currentIndex < state.urls.length - 1){
+      state.currentIndex++;
+    }
+    saveState();
+    renderRun();
+  }
+
+  $('openBtn').addEventListener('click', ()=>{
+    const cur = state.urls[state.currentIndex];
+    window.open(cur.url, '_blank');
+  });
+  $('passBtn').addEventListener('click', ()=>mark('pass'));
+  $('failBtn').addEventListener('click', ()=>mark('fail'));
+  $('skipBtn').addEventListener('click', ()=>mark('skip'));
+  $('backBtn').addEventListener('click', ()=>goTo(state.currentIndex-1));
+  $('nextBtn').addEventListener('click', ()=>goTo(state.currentIndex+1));
+  $('noteInput').addEventListener('change', ()=>{
+    state.urls[state.currentIndex].note = $('noteInput').value.trim();
+    saveState();
+  });
+
+  $('resetBtn').addEventListener('click', async ()=>{
+    if(!confirm('Start a new run? This clears your current progress. Export it first (CSV or JSON) if you want to keep it.')) return;
+    await clearSavedState();
+    state = null;
+    runScreen.classList.add('hidden');
+    setupScreen.classList.remove('hidden');
+    $('resumeBanner').classList.add('hidden');
+  });
+
+  $('exportBtn').addEventListener('click', ()=>{
+    const rows = [['#','url','status','note']];
+    state.urls.forEach((it,i)=> rows.push([i+1, it.url, it.status, it.note||'']));
+    const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g,'""') + '"').join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'regression-results.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  $('exportJsonBtn').addEventListener('click', ()=>{
+    const payload = { ...state, exportedAt: Date.now() };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'regression-progress.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  $('importJsonBtn').addEventListener('click', ()=> $('importFileJson').click());
+  $('importFileJson').addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = async ()=>{
+      try{
+        const parsed = JSON.parse(reader.result);
+        if(!parsed || !Array.isArray(parsed.urls) || parsed.urls.length === 0){
+          alert('That file doesn\'t look like a regression-progress export.');
+          return;
+        }
+        state = {
+          urls: parsed.urls,
+          currentIndex: Number.isInteger(parsed.currentIndex) ? parsed.currentIndex : 0,
+          startedAt: parsed.startedAt || Date.now()
+        };
+        await saveState();
+        renderRun();
+      }catch(err){
+        alert('Could not read that file — is it a regression-progress.json export?');
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  // Minimal RFC4180-ish CSV parser: handles quoted fields, escaped quotes ("")
+  // commas/newlines inside quotes.
+  function parseCSV(text){
+    const rows = []; let row = []; let field = ''; let inQuotes = false;
+    for(let i=0; i<text.length; i++){
+      const c = text[i];
+      if(inQuotes){
+        if(c === '"'){
+          if(text[i+1] === '"'){ field += '"'; i++; }
+          else { inQuotes = false; }
+        } else { field += c; }
+      } else {
+        if(c === '"'){ inQuotes = true; }
+        else if(c === ','){ row.push(field); field = ''; }
+        else if(c === '\r'){ /* ignore, \n handles the break */ }
+        else if(c === '\n'){ row.push(field); field = ''; rows.push(row); row = []; }
+        else { field += c; }
+      }
+    }
+    if(field.length || row.length){ row.push(field); rows.push(row); }
+    return rows.filter(r => !(r.length === 1 && r[0].trim() === ''));
+  }
+
+  function statusFromCsvValue(v){
+    v = (v || '').trim().toLowerCase();
+    return ['pass','fail','skip'].includes(v) ? v : 'pending';
+  }
+
+  // Accepts: this tool's own export (# ,url,status,note header), a header with
+  // just some of those columns, a headerless url,status,note row, or a plain
+  // one-URL-per-row file with no columns at all.
+  function buildStateFromCsv(rows, base){
+    if(!rows.length) return null;
+    const headerNames = ['#','url','status','note'];
+    const firstRowLower = rows[0].map(c => c.trim().toLowerCase());
+    const hasHeader = firstRowLower.some(c => headerNames.includes(c));
+    let headerMap = null, dataRows = rows;
+    if(hasHeader){
+      headerMap = {};
+      firstRowLower.forEach((name, idx) => { if(headerNames.includes(name)) headerMap[name] = idx; });
+      dataRows = rows.slice(1);
+    }
+    const items = [];
+    dataRows.forEach(r => {
+      if(r.every(c => c.trim() === '')) return;
+      let urlRaw, status = '', note = '';
+      if(headerMap){
+        urlRaw = headerMap.url !== undefined ? r[headerMap.url] : r[0];
+        status = headerMap.status !== undefined ? r[headerMap.status] : '';
+        note = headerMap.note !== undefined ? r[headerMap.note] : '';
+      } else if(r.length === 1){
+        urlRaw = r[0];
+      } else if(/^\d+$/.test((r[0] || '').trim())){
+        urlRaw = r[1]; status = r[2] || ''; note = r[3] || '';
+      } else {
+        urlRaw = r[0]; status = r[1] || ''; note = r[2] || '';
+      }
+      urlRaw = (urlRaw || '').trim();
+      if(!urlRaw) return;
+      items.push({ raw: urlRaw, url: buildUrl(urlRaw, base), status: statusFromCsvValue(status), note: (note || '').trim() });
+    });
+    if(!items.length) return null;
+    let idx = items.findIndex(it => it.status === 'pending');
+    if(idx === -1) idx = 0;
+    return { urls: items, currentIndex: idx, startedAt: Date.now() };
+  }
+
+  $('importCsvBtn').addEventListener('click', ()=> $('importFileCsv').click());
+  $('importFileCsv').addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = async ()=>{
+      try{
+        const base = $('baseUrl').value.trim();
+        const built = buildStateFromCsv(parseCSV(reader.result), base);
+        if(!built){ alert('Could not find any URLs in that CSV.'); return; }
+        state = built;
+        await saveState();
+        renderRun();
+      }catch(err){
+        alert('Could not read that CSV file.');
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  // ---------- keyboard shortcuts ----------
+  document.addEventListener('keydown', (e)=>{
+    if(runScreen.classList.contains('hidden')) return;
+    const tag = document.activeElement.tagName;
+    if(tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('openBtn').click(); }
+    else if(e.key.toLowerCase() === 'p'){ mark('pass'); }
+    else if(e.key.toLowerCase() === 'f'){ mark('fail'); }
+    else if(e.key.toLowerCase() === 's'){ mark('skip'); }
+    else if(e.key === 'ArrowLeft'){ goTo(state.currentIndex-1); }
+    else if(e.key === 'ArrowRight'){ goTo(state.currentIndex+1); }
+  });
+
+  // ---------- warn before an accidental tab close/reload ----------
+  // Only armed while a run actually exists (state !== null); New Run / reset
+  // sets state back to null, which disarms it automatically. Browsers show
+  // their own generic "changes may not be saved" text — the returnValue
+  // string itself is ignored by modern browsers for security reasons.
+  window.addEventListener('beforeunload', (e)=>{
+    if(state && state.urls && state.urls.length){
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  // ---------- boot ----------
+  (async function boot(){
+    const saved = await loadSavedState();
+    if(saved && saved.urls && saved.urls.length){
+      const done = saved.urls.filter(u=>u.status!=='pending').length;
+      $('resumeText').textContent = 'Unfinished run found — ' + done + ' / ' + saved.urls.length + ' pages checked.';
+      $('resumeBanner').classList.remove('hidden');
+      $('resumeBtn').addEventListener('click', ()=>{ state = saved; renderRun(); });
+      $('discardBtn').addEventListener('click', async ()=>{
+        await clearSavedState();
+        $('resumeBanner').classList.add('hidden');
+      });
+    }
+  })();
+})();
+</script>
+</body>
+</html>
